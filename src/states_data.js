@@ -1,4 +1,4 @@
-// All 50 US States + DC + NYC S-Corp Entity Tax & Conformity Rules (2026)
+// US State and Local S-Corp Entity Tax & Conformity Rules (2026)
 // Explicitly models S-Corp entity-level surtaxes & minimum franchise fees that generic calculators miss.
 
 export const STATE_RULES = {
@@ -31,7 +31,13 @@ export const STATE_RULES = {
   MT: { name: "Montana", slug: "montana", rate: 0.059, scorpRate: 0, scorpMin: 0, trap: false, note: "Recognizes federal S-Corp cleanly." },
   NE: { name: "Nebraska", slug: "nebraska", rate: 0.0455, scorpRate: 0, scorpMin: 0, trap: false, note: "Recognizes federal S-Corp cleanly." },
   NV: { name: "Nevada", slug: "nevada", rate: 0, scorpRate: 0, scorpMin: 350, trap: false, note: "No state income tax; note Nevada annual state business license + list fee (~$350/yr for LLCs, ~$650+ for corps)." },
-  NH: { name: "New Hampshire", slug: "new-hampshire", rate: 0, scorpRate: 0.075, scorpMin: 0, trap: true, trapHeadline: "New Hampshire 7.5% Business Profits Tax (Above Filing Threshold)", note: "NH has no personal wage tax, but taxes business entities (both LLCs and S-Corps) under the 7.5% Business Profits Tax (BPT) if gross receipts exceed ~$109k — though reasonable W-2 compensation is deductible against BPT." },
+  NH: {
+    code: "NH", name: "New Hampshire", slug: "new-hampshire", available: false,
+    title: "No estimate for New Hampshire",
+    note: "A New Hampshire business tax comparison needs gross receipts and other business details that this calculator does not collect.",
+    next: "Consider discussing these details with a CPA.",
+    option: "New Hampshire (unavailable)"
+  },
   NJ: { name: "New Jersey", slug: "new-jersey", rate: 0.0637, scorpRate: 0, scorpMin: 500, trap: true, trapHeadline: "New Jersey CBT Minimum Fee ($500+ Tiered by Gross Receipts)", note: "New Jersey imposes a tiered Corporation Business Tax minimum fee on S-Corps starting at $375–$500+ based on NJ gross receipts (higher tiers at $250k/$500k/$1M receipts)." },
   NM: { name: "New Mexico", slug: "new-mexico", rate: 0.059, scorpRate: 0, scorpMin: 50, trap: false, note: "Recognizes federal S-Corp ($50 corporate franchise fee)." },
   NY: { name: "New York (Outside NYC)", slug: "new-york", rate: 0.0685, scorpRate: 0, scorpMin: 25, trap: false, note: "Requires separate NY Form CT-6 election and small fixed-dollar minimum fee ($25–$4,500 by NY receipts). Note: If operating in New York City, select 'New York City' below — NYC's 8.85% GCT trap is huge!" },
@@ -55,6 +61,12 @@ export const STATE_RULES = {
   WI: { name: "Wisconsin", slug: "wisconsin", rate: 0.053, scorpRate: 0, scorpMin: 0, trap: false, note: "Recognizes federal S-Corp cleanly." },
   WY: { name: "Wyoming", slug: "wyoming", rate: 0, scorpRate: 0, scorpMin: 60, trap: false, note: "No state individual or S-Corp income tax ($60 annual report minimum)." }
 };
+
+// A saved state name or slug must not fall through to the Texas default.
+export function unavailableState(value) {
+  const key = String(value ?? "").trim().toLowerCase().replace(/\s+/g, "-");
+  return key === "nh" || key === STATE_RULES.NH.slug ? STATE_RULES.NH : null;
+}
 
 export function findStateBySlug(slug) {
   for (const [code, info] of Object.entries(STATE_RULES)) {

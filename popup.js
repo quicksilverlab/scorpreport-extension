@@ -1,5 +1,5 @@
 import { BLS_DATA } from "./src/bls_data.js";
-import { STATE_RULES } from "./src/states_data.js";
+import { STATE_RULES, unavailableState } from "./src/states_data.js";
 import { runScorpSimulation } from "./src/tax_engine.js";
 
 const $ = (id) => document.getElementById(id);
@@ -45,6 +45,8 @@ function saveState(st) {
 }
 
 export function buildCpaBriefMarkdown(sim, socTitle) {
+  const missing = unavailableState(sim.inputs.stateCode) || unavailableState(sim.inputs.stateName);
+  if (missing) return [missing.title, missing.note, missing.next].join("\n\n");
   const sp = sim.comparison.soleProp;
   const sc = sim.comparison.sCorp;
   const lines = [
@@ -78,7 +80,8 @@ function populateDropdowns() {
   for (const [code, info] of states) {
     const opt = document.createElement("option");
     opt.value = code;
-    opt.textContent = `${info.name} (${code})`;
+    opt.disabled = info.available === false;
+    opt.textContent = info.option || `${info.name} (${code})`;
     stateSel.append(opt);
   }
 
@@ -120,6 +123,20 @@ function render() {
     percentile: st.percentile,
     hats: [{ soc: st.soc, pct: 100 }]
   });
+  $("btn-copy").disabled = sim.status === "unavailable";
+  $("btn-web").style.display = sim.status === "unavailable" ? "none" : "";
+  $("tab-sens").disabled = sim.status === "unavailable";
+  if (sim.status === "unavailable") {
+    lastSim = null;
+    selectTab("break");
+    delete $("hero-card").dataset.verdict;
+    $("out-badge").textContent = "Not available";
+    for (const id of ["out-savings", "out-salary", "out-dist"]) $(id).textContent = "—";
+    $("tbody-break").textContent = "";
+    $("tbody-sens").textContent = "";
+    $("traps").textContent = sim.reason;
+    return;
+  }
   lastSim = sim;
 
   const badgeLabels = {
@@ -204,7 +221,8 @@ function selectTab(which) {
 
 function applyStateToInputs(st) {
   $("in-profit").value = String(st.netProfit);
-  $("in-state").value = STATE_RULES[st.stateCode] ? st.stateCode : DEFAULTS.stateCode;
+  const code = unavailableState(st.stateCode)?.code || st.stateCode;
+  $("in-state").value = STATE_RULES[code] ? code : DEFAULTS.stateCode;
   $("in-filing").value = st.filingStatus;
   $("in-soc").value = BLS_DATA.socs[st.soc] ? st.soc : DEFAULTS.soc;
   $("in-pct").value = st.percentile;
@@ -216,7 +234,9 @@ function init() {
   const params = new URLSearchParams(window.location.search);
   const st = loadState();
   if (params.get("profit")) st.netProfit = Number(params.get("profit")) || st.netProfit;
-  if (params.get("state") && STATE_RULES[params.get("state").toUpperCase()]) st.stateCode = params.get("state").toUpperCase();
+  const stateParam = params.get("state") || params.get("stateCode");
+  const code = unavailableState(stateParam)?.code || stateParam?.toUpperCase();
+  if (code && STATE_RULES[code]) st.stateCode = code;
   if (params.get("filing")) st.filingStatus = params.get("filing");
   if (params.get("soc") && BLS_DATA.socs[params.get("soc")]) st.soc = params.get("soc");
   if (params.get("pct") && ["p25", "p50", "p75"].includes(params.get("pct"))) st.percentile = params.get("pct");
@@ -254,7 +274,7 @@ function init() {
   });
 
   render();
-  if (params.get("tab") === "sens") selectTab("sens");
+  if (lastSim && params.get("tab") === "sens") selectTab("sens");
 }
 
 if (typeof document !== "undefined") {

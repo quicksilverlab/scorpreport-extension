@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "ScorpReport 2026 — S-Corp vs. LLC & 1099 Tax Calculator",
   "short_name": "ScorpReport",
-  "version": "1.0.0",
-  "description": "100% offline 2026 S-Corp vs. LLC breakeven, 52-state surtax & BLS reasonable-salary calculator. Zero permissions, zero tracking.",
+  "version": "1.0.1",
+  "description": "100% offline 2026 S-Corp vs. LLC breakeven & BLS reasonable-salary calculator. No estimate for New Hampshire. Zero permissions.",
   "homepage_url": "https://scorpreport.com",
   "icons": {
     "16": "icons/icon16.png",

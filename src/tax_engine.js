@@ -1,8 +1,8 @@
-// Deterministic 2026 Federal (OBBBA P.L. 119-21 / Rev. Proc. 2025-32) + 50-State/NYC + BLS OEWS S-Corp Engine
+// Deterministic 2026 Federal (OBBBA P.L. 119-21 / Rev. Proc. 2025-32) + State/Local + BLS OEWS S-Corp Engine
 // Pure calculation & public federal BLS wage-benchmarking software. Zero LLM hallucinations.
 
 import { BLS_DATA } from "./bls_data.js";
-import { STATE_RULES } from "./states_data.js";
+import { STATE_RULES, unavailableState } from "./states_data.js";
 
 // Verified 2026 Federal Tax Constants (IRS Rev. Proc. 2025-32 & OBBBA P.L. 119-21)
 export const TAX_2026 = {
@@ -212,6 +212,11 @@ export function computeManyHatsSalary({ hats, msaId, percentile = "p50" }) {
 
 // Compute state/city S-Corp entity-level surtax delta vs Sole Prop
 export function calcStateEntityTaxDelta(stateCode, scorpPassThroughProfit, solePropProfit, officerSalary = 0) {
+  const missing = unavailableState(stateCode);
+  if (missing) {
+    return { status: "unavailable", reason: missing.note, state: missing,
+      scorpEntityTax: null, solePropEntityTax: null, netExtraEntityTax: null };
+  }
   const st = STATE_RULES[stateCode] || STATE_RULES.TX;
   let scorpEntityTax = 0;
   let solePropEntityTax = 0;
@@ -247,9 +252,6 @@ export function calcStateEntityTaxDelta(stateCode, scorpPassThroughProfit, soleP
   } else if (stateCode === "IL") {
     scorpEntityTax = Math.round(Math.max(0, scorpPassThroughProfit) * 0.015);
     solePropEntityTax = 0;
-  } else if (stateCode === "NH") {
-    scorpEntityTax = scorpPassThroughProfit > 109000 ? Math.round(scorpPassThroughProfit * 0.075) : 0;
-    solePropEntityTax = solePropProfit > 109000 ? Math.round(solePropProfit * 0.075) : 0;
   } else if (st.scorpRate > 0 || st.scorpMin > 0) {
     scorpEntityTax = Math.max(st.scorpMin || 0, Math.round(Math.max(0, scorpPassThroughProfit) * (st.scorpRate || 0)));
   }
@@ -263,6 +265,17 @@ export function calcStateEntityTaxDelta(stateCode, scorpPassThroughProfit, soleP
 }
 
 export function runScorpSimulation(input) {
+  // Neither net profit nor pass-through profit tells us gross receipts.
+  const missing = unavailableState(input.stateCode) || unavailableState(input.state);
+  if (missing) {
+    return {
+      status: "unavailable", reason: missing.note,
+      inputs: { stateCode: missing.code, stateName: missing.name },
+      // Preserve the published entity-tax lookup path without implying zero liability.
+      comparison: { soleProp: { stateEntityTax: null }, sCorp: { stateEntityTax: null } },
+      netAnnualSavings: null, verdict: null
+    };
+  }
   const netProfit = Math.max(20000, Math.min(2500000, Number(input.netProfit || 140000)));
   const filingStatus = ["single", "mfj", "hoh", "mfs"].includes(input.filingStatus) ? input.filingStatus : "single";
   const stateCode = STATE_RULES[input.stateCode] ? input.stateCode : "TX";

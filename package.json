@@ -1,7 +1,7 @@
 {
   "name": "@quicksilverlab/scorpreport-extension",
-  "version": "1.0.0",
-  "description": "100% offline 2026 S-Corp vs. LLC & 1099 breakeven, 52-state surtax, and May 2025 BLS OEWS reasonable-salary Chrome MV3 extension. Zero permissions, zero network calls.",
+  "version": "1.0.1",
+  "description": "100% offline 2026 S-Corp vs. LLC & 1099 breakeven, state surtax, and May 2025 BLS OEWS reasonable-salary Chrome MV3 extension. Zero permissions, zero network calls. No estimate for New Hampshire.",
   "type": "module",
   "license": "MIT",
   "homepage": "https://scorpreport.com",

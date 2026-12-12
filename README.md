@@ -1,5 +1,7 @@
 # ScorpReport 2026 — Offline S-Corp vs. LLC & 1099 Chrome Extension
 
+> **No estimate for New Hampshire.** A New Hampshire business tax comparison needs gross receipts and other business details that this calculator does not collect. Saved New Hampshire scenarios show “Not available” and disable the CPA brief.
+
 100% offline Chrome Manifest V3 toolbar calculator for **2026 US S-Corporation vs. Sole Proprietor / LLC** breakeven modeling — built with **zero browser permissions**, **zero network calls**, and **zero tracking**.
 
 - **Web Calculator & 1-Page CPA PDF:** [scorpreport.com](https://scorpreport.com)
@@ -9,7 +11,7 @@
 ## What It Models Locally
 
 - **2026 Federal Rules:** IRS Rev. Proc. 2025-32 brackets, Social Security wage base, Medicare/Additional Medicare, and permanent IRC §199A QBI rules under OBBBA (P.L. 119-21).
-- **52 US Jurisdictions:** All 50 states plus DC and New York City S-Corp entity surtaxes and annual minimums (including CA 1.5% / $800 minimum, NYC 8.85% GCT, IL 1.5% PPRT, TN Franchise & Excise, NH, and DC).
+- **51 US Jurisdictions:** 49 states plus DC and New York City S-Corp entity surtaxes and annual minimums (including CA 1.5% / $800 minimum, NYC 8.85% GCT, IL 1.5% PPRT, TN Franchise & Excise, and DC).
 - **May 2025 BLS OEWS Wage Sensitivity:** Side-by-side P25 (Lower Market), P50 (Median), and P75 (Experienced) reasonable-salary table across common solo-founder & agency SOC codes.
 - **Honest Verdicts & Trap Flags:** Explicitly surfaces when staying an LLC saves money over electing S-Corp, plus §199A QBI wage-drag and Solo 401(k) ceiling impacts.
 - **1-Click CPA Brief (.md):** Copies a clean Markdown summary of all 2026 inputs, line items, and state traps for CPA planning calls.
