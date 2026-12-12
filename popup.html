@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ScorpReport 2026</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="hdr">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <span class="brand-name">ScorpReport</span>
+        <span class="tag">2026 OBBBA</span>
+      </div>
+      <button type="button" id="btn-reset" class="btn-ghost" title="Reset defaults">Reset</button>
+    </header>
+
+    <section class="hero" id="hero-card" data-verdict="ELECT_SCORP">
+      <div class="hero-top">
+        <div>
+          <div class="hero-lbl">Estimated Net Annual S-Corp Savings</div>
+          <div class="hero-val" id="out-savings">+$0/yr</div>
+        </div>
+        <span class="v-badge" id="out-badge">Elect S-Corp</span>
+      </div>
+      <div class="hero-meta">
+        <span>W-2 Salary: <strong id="out-salary">$0</strong></span>
+        <span>Pass-Through: <strong id="out-dist">$0</strong></span>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Tax scenario inputs">
+      <div class="presets" role="group" aria-label="Quick profit presets">
+        <button type="button" class="preset" data-profit="100000">$100k</button>
+        <button type="button" class="preset" data-profit="150000">$150k</button>
+        <button type="button" class="preset is-on" data-profit="180000">$180k</button>
+        <button type="button" class="preset" data-profit="250000">$250k</button>
+        <button type="button" class="preset" data-profit="400000">$400k</button>
+      </div>
+      <div class="grid2">
+        <label class="field">
+          <span>Net Profit ($)</span>
+          <input id="in-profit" type="number" min="20000" max="2500000" step="5000" value="180000" />
+        </label>
+        <label class="field">
+          <span>State / Jurisdiction</span>
+          <select id="in-state"></select>
+        </label>
+        <label class="field">
+          <span>Filing Status</span>
+          <select id="in-filing">
+            <option value="single">Single</option>
+            <option value="mfj">Married Filing Jointly</option>
+            <option value="hoh">Head of Household</option>
+            <option value="mfs">Married Filing Separately</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>BLS Wage Tier</span>
+          <select id="in-pct">
+            <option value="p25">P25 (Lower Market)</option>
+            <option value="p50" selected>P50 (Median Market)</option>
+            <option value="p75">P75 (Experienced)</option>
+          </select>
+        </label>
+        <label class="field span2">
+          <span>Primary Occupation (May 2025 BLS OEWS)</span>
+          <select id="in-soc"></select>
+        </label>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" id="tab-break" class="tab" role="tab" aria-selected="true">Breakdown</button>
+      <button type="button" id="tab-sens" class="tab" role="tab" aria-selected="false">BLS Sensitivity</button>
+    </nav>
+
+    <main class="body">
+      <section id="panel-break">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>Line Item (2026)</th>
+              <th class="r">LLC / 1099</th>
+              <th class="r">S-Corp</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-break"></tbody>
+        </table>
+        <div id="traps" class="traps"></div>
+      </section>
+
+      <section id="panel-sens" hidden>
+        <p class="sens-note">Net S-Corp savings across May 2025 BLS OEWS market wage percentiles for your selected role:</p>
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>BLS Tier</th>
+              <th class="r">W-2 Salary</th>
+              <th class="r">Net Savings</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-sens"></tbody>
+        </table>
+        <p class="law-note">Basis: IRS Rev. Proc. 2025-32, OBBBA (P.L. 119-21), May 2025 BLS OEWS &amp; 52 US jurisdiction rules. Educational estimate — confirm with a CPA.</p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="foot-actions">
+        <button type="button" id="btn-copy" class="btn-sec">Copy CPA Brief (.md)</button>
+        <a id="btn-web" class="btn-pri" href="https://scorpreport.com/?utm_source=cws_ext&utm_medium=extension&utm_campaign=scorpreport_2026" target="_blank" rel="noopener">Full CPA PDF ↗</a>
+      </div>
+      <div class="foot-meta">100% offline · Zero permissions · scorpreport.com</div>
+    </footer>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
