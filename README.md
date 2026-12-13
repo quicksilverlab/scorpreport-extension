@@ -1,37 +1,15 @@
-# ScorpReport 2026 — Offline S-Corp vs. LLC & 1099 Chrome Extension
+# ScorpReport for Chrome
 
-> **No estimate for New Hampshire.** A New Hampshire business tax comparison needs gross receipts and other business details that this calculator does not collect. Saved New Hampshire scenarios show “Not available” and disable the CPA brief.
+**Estimates paused · December 13, 2026**
 
-100% offline Chrome Manifest V3 toolbar calculator for **2026 US S-Corporation vs. Sole Proprietor / LLC** breakeven modeling — built with **zero browser permissions**, **zero network calls**, and **zero tracking**.
+Please review any previous result with a tax professional before relying on it. Version 1.0.1 could omit [California LLC charges](https://www.ftb.ca.gov/file/business/types/limited-liability-company/index.html) and used an outdated [Texas revenue threshold](https://comptroller.texas.gov/taxes/franchise/). On the separate web calculator a loss could appear as profit. A cleared field could leave a previous result visible.
 
-- **Web Calculator & 1-Page CPA PDF:** [scorpreport.com](https://scorpreport.com)
-- **Standalone Node CLI / Library:** [`quicksilverlab/scorp-2026-calc`](https://github.com/quicksilverlab/scorp-2026-calc)
-- **Privacy Policy:** [quicksilverlab.com/privacy](https://quicksilverlab.com/privacy)
+This correction applies to the current source on main. Existing downloads, installed copies, pinned versions and saved reports have not changed. The [blank review worksheet](https://scorpreport.com/review.txt) can help you gather records for a CPA without entering any amounts online.
 
-## What It Models Locally
+## What this version does
 
-- **2026 Federal Rules:** IRS Rev. Proc. 2025-32 brackets, Social Security wage base, Medicare/Additional Medicare, and permanent IRC §199A QBI rules under OBBBA (P.L. 119-21).
-- **51 US Jurisdictions:** 49 states plus DC and New York City S-Corp entity surtaxes and annual minimums (including CA 1.5% / $800 minimum, NYC 8.85% GCT, IL 1.5% PPRT, TN Franchise & Excise, and DC).
-- **May 2025 BLS OEWS Wage Sensitivity:** Side-by-side P25 (Lower Market), P50 (Median), and P75 (Experienced) reasonable-salary table across common solo-founder & agency SOC codes.
-- **Honest Verdicts & Trap Flags:** Explicitly surfaces when staying an LLC saves money over electing S-Corp, plus §199A QBI wage-drag and Solo 401(k) ceiling impacts.
-- **1-Click CPA Brief (.md):** Copies a clean Markdown summary of all 2026 inputs, line items, and state traps for CPA planning calls.
+The toolbar opens a static review checklist. It has no input fields, scripts or browser permissions. It never opens a saved scenario, even from a deep link. Earlier versions may have stored inputs on your device. This change leaves those records untouched.
 
-## Zero-Permission Privacy Guarantee
+The worksheet link opens a separate website on request. The address contains no scenario details. Run `npm test` for the offline checks.
 
-- `"permissions": []` and no `host_permissions` in [`manifest.json`](./manifest.json).
-- Automated CI tests enforce zero network APIs (`fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`) anywhere in extension JavaScript.
-- Only remembers your last calculator inputs inside extension-scoped `localStorage`.
-
-## Load Unpacked in Chrome
-
-1. Clone or download this repository.
-2. Open `chrome://extensions` and enable **Developer mode**.
-3. Click **Load unpacked** and select this directory.
-
-## Run Tests
-
-```bash
-npm test
-```
-
-> Educational tax estimate only — confirm elections, Form 2553 timing, and reasonable compensation with a licensed CPA.
+MIT © 2026 Quicksilver Lab

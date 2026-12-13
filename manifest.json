@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "ScorpReport 2026 — S-Corp vs. LLC & 1099 Tax Calculator",
+  "name": "ScorpReport — CPA review checklist",
   "short_name": "ScorpReport",
-  "version": "1.0.1",
-  "description": "100% offline 2026 S-Corp vs. LLC breakeven & BLS reasonable-salary calculator. No estimate for New Hampshire. Zero permissions.",
+  "version": "1.0.2",
+  "description": "Review an earlier comparison with a tax professional. All estimates are paused.",
   "homepage_url": "https://scorpreport.com",
   "icons": {
     "16": "icons/icon16.png",
@@ -12,7 +12,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "ScorpReport 2026 — S-Corp vs. LLC Tax Calculator",
+    "default_title": "ScorpReport — Estimates paused",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -24,5 +24,6 @@
   "permissions": [],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'"
-  }
+  },
+  "version_name": "1.0.2 safety preview"
 }

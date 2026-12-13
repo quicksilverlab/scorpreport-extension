@@ -1,121 +1,32 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>ScorpReport 2026</title>
-  <link rel="stylesheet" href="popup.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>ScorpReport · Review an earlier estimate</title>
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <div class="app">
-    <header class="hdr">
-      <div class="brand">
-        <span class="mark" aria-hidden="true"></span>
-        <span class="brand-name">ScorpReport</span>
-        <span class="tag">2026 OBBBA</span>
-      </div>
-      <button type="button" id="btn-reset" class="btn-ghost" title="Reset defaults">Reset</button>
-    </header>
-
-    <section class="hero" id="hero-card">
-      <div class="hero-top">
-        <div>
-          <div class="hero-lbl">Estimated Net Annual S-Corp Savings</div>
-          <div class="hero-val" id="out-savings">—</div>
-        </div>
-        <span class="v-badge" id="out-badge">—</span>
-      </div>
-      <div class="hero-meta">
-        <span>W-2 Salary: <strong id="out-salary">—</strong></span>
-        <span>Pass-Through: <strong id="out-dist">—</strong></span>
-      </div>
+  <header class="hdr">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><span class="brand-name">ScorpReport</span></div>
+    <span class="tag">13 DEC 2026</span>
+  </header>
+  <main>
+    <h1>Estimates are paused</h1>
+    <p>Check any saved comparison with a tax professional before acting on it.</p>
+    <p>The previous calculator omitted possible California LLC charges and used an outdated Texas revenue threshold. The web version could also read a loss as profit.</p>
+    <section>
+      <h2>Bring these to your CPA</h2>
+      <ul>
+        <li>Prior return and business registration</li>
+        <li>Revenue by state and net profit or loss</li>
+        <li>Owner duties, hours and pay records</li>
+        <li>Payroll and filing quotes for both options</li>
+      </ul>
     </section>
-
-    <section class="controls" aria-label="Tax scenario inputs">
-      <div class="presets" role="group" aria-label="Quick profit presets">
-        <button type="button" class="preset" data-profit="100000">$100k</button>
-        <button type="button" class="preset" data-profit="150000">$150k</button>
-        <button type="button" class="preset is-on" data-profit="180000">$180k</button>
-        <button type="button" class="preset" data-profit="250000">$250k</button>
-        <button type="button" class="preset" data-profit="400000">$400k</button>
-      </div>
-      <div class="grid2">
-        <label class="field">
-          <span>Net Profit ($)</span>
-          <input id="in-profit" type="number" min="20000" max="2500000" step="5000" value="180000" />
-        </label>
-        <label class="field">
-          <span>State / Jurisdiction</span>
-          <select id="in-state"></select>
-        </label>
-        <label class="field">
-          <span>Filing Status</span>
-          <select id="in-filing">
-            <option value="single">Single</option>
-            <option value="mfj">Married Filing Jointly</option>
-            <option value="hoh">Head of Household</option>
-            <option value="mfs">Married Filing Separately</option>
-          </select>
-        </label>
-        <label class="field">
-          <span>BLS Wage Tier</span>
-          <select id="in-pct">
-            <option value="p25">P25 (Lower Market)</option>
-            <option value="p50" selected>P50 (Median Market)</option>
-            <option value="p75">P75 (Experienced)</option>
-          </select>
-        </label>
-        <label class="field span2">
-          <span>Primary Occupation (May 2025 BLS OEWS)</span>
-          <select id="in-soc"></select>
-        </label>
-      </div>
-    </section>
-
-    <nav class="tabs" role="tablist">
-      <button type="button" id="tab-break" class="tab" role="tab" aria-selected="true">Breakdown</button>
-      <button type="button" id="tab-sens" class="tab" role="tab" aria-selected="false">BLS Sensitivity</button>
-    </nav>
-
-    <main class="body">
-      <section id="panel-break">
-        <table class="tbl">
-          <thead>
-            <tr>
-              <th>Line Item (2026)</th>
-              <th class="r">LLC / 1099</th>
-              <th class="r">S-Corp</th>
-            </tr>
-          </thead>
-          <tbody id="tbody-break"></tbody>
-        </table>
-        <div id="traps" class="traps"></div>
-      </section>
-
-      <section id="panel-sens" hidden>
-        <p class="sens-note">Net S-Corp savings across May 2025 BLS OEWS market wage percentiles for your selected role:</p>
-        <table class="tbl">
-          <thead>
-            <tr>
-              <th>BLS Tier</th>
-              <th class="r">W-2 Salary</th>
-              <th class="r">Net Savings</th>
-            </tr>
-          </thead>
-          <tbody id="tbody-sens"></tbody>
-        </table>
-        <p class="law-note">Basis: IRS Rev. Proc. 2025-32, OBBBA (P.L. 119-21), May 2025 BLS OEWS &amp; 51 US jurisdiction rules. Educational estimate — confirm with a CPA.</p>
-      </section>
-    </main>
-
-    <footer class="foot">
-      <div class="foot-actions">
-        <button type="button" id="btn-copy" class="btn-sec" disabled>Copy CPA Brief (.md)</button>
-        <a id="btn-web" class="btn-pri" href="https://scorpreport.com/?utm_source=cws_ext&utm_medium=extension&utm_campaign=scorpreport_2026" target="_blank" rel="noopener">Full CPA PDF ↗</a>
-      </div>
-      <div class="foot-meta">100% offline · Zero permissions · scorpreport.com</div>
-    </footer>
-  </div>
-  <script type="module" src="popup.js"></script>
+    <a href="https://scorpreport.com/review.txt" target="_blank" rel="noopener noreferrer">Get the blank CPA worksheet</a>
+    <small>Opens scorpreport.com without your figures.</small>
+  </main>
 </body>
 </html>

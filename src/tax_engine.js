@@ -1,10 +1,8 @@
-// Deterministic 2026 Federal (OBBBA P.L. 119-21 / Rev. Proc. 2025-32) + State/Local + BLS OEWS S-Corp Engine
-// Pure calculation & public federal BLS wage-benchmarking software. Zero LLM hallucinations.
-
+// Legacy federal helpers and wage lookups remain for compatibility.
+// State comparisons and elections are unavailable pending review.
 import { BLS_DATA } from "./bls_data.js";
-import { STATE_RULES, unavailableState } from "./states_data.js";
+import { PAUSE, unavailableState } from "./states_data.js";
 
-// Verified 2026 Federal Tax Constants (IRS Rev. Proc. 2025-32 & OBBBA P.L. 119-21)
 export const TAX_2026 = {
   ssWageBase: 184500,
   oasdiRate: 0.124,
@@ -210,265 +208,24 @@ export function computeManyHatsSalary({ hats, msaId, percentile = "p50" }) {
   };
 }
 
-// Compute state/city S-Corp entity-level surtax delta vs Sole Prop
-export function calcStateEntityTaxDelta(stateCode, scorpPassThroughProfit, solePropProfit, officerSalary = 0) {
-  const missing = unavailableState(stateCode);
-  if (missing) {
-    return { status: "unavailable", reason: missing.note, state: missing,
-      scorpEntityTax: null, solePropEntityTax: null, netExtraEntityTax: null };
-  }
-  const st = STATE_RULES[stateCode] || STATE_RULES.TX;
-  let scorpEntityTax = 0;
-  let solePropEntityTax = 0;
-
-  if (stateCode === "CA") {
-    scorpEntityTax = Math.max(800, Math.round(Math.max(0, scorpPassThroughProfit) * 0.015));
-    solePropEntityTax = 0;
-  } else if (stateCode === "NYC") {
-    // NYC General Corporation Tax (GCT) applies to S-Corps at the GREATER of:
-    // (1) 8.85% of Entire Net Income, (2) Alternative Income-Plus-Compensation base (8.85% * 30% * [ENI + Officer Comp - $40,000]), or Fixed Min ($25+)
-    const gctNetBase = Math.max(0, scorpPassThroughProfit) * 0.0885;
-    const gctAltCompBase = Math.max(0, scorpPassThroughProfit + officerSalary - 40000) * 0.30 * 0.0885;
-    scorpEntityTax = Math.max(25, Math.round(Math.max(gctNetBase, gctAltCompBase)));
-    // Sole Prop NYC Unincorporated Business Tax (UBT): 4% with $5k allowance + statutory credit phasing out $100k -> $150k taxable
-    const ubtTaxable = Math.max(0, solePropProfit - 5000);
-    if (ubtTaxable <= 100000) {
-      solePropEntityTax = 0;
-    } else if (ubtTaxable < 150000) {
-      const rawUbt = ubtTaxable * 0.04;
-      const creditRatio = (150000 - ubtTaxable) / 50000;
-      solePropEntityTax = Math.round(rawUbt * (1 - creditRatio));
-    } else {
-      solePropEntityTax = Math.round(ubtTaxable * 0.04);
-    }
-  } else if (stateCode === "DC") {
-    scorpEntityTax = Math.max(250, Math.round(Math.max(0, scorpPassThroughProfit) * 0.0825));
-    // DC also has Unincorporated Business Franchise Tax (UBT) above $12k gross for non-personal-service, though personal service professionals (80%+ services) are exempt from UBT!
-    solePropEntityTax = 0;
-  } else if (stateCode === "TN") {
-    // TN Excise 6.5% after $50k standard excise deduction (applies to LLC & S-Corp; W-2 salary reduces S-Corp net earnings!)
-    scorpEntityTax = Math.max(100, Math.round(Math.max(0, scorpPassThroughProfit - 50000) * 0.065));
-    solePropEntityTax = 0; // Pure 1099 sole proprietor is exempt from TN F&E
-  } else if (stateCode === "IL") {
-    scorpEntityTax = Math.round(Math.max(0, scorpPassThroughProfit) * 0.015);
-    solePropEntityTax = 0;
-  } else if (st.scorpRate > 0 || st.scorpMin > 0) {
-    scorpEntityTax = Math.max(st.scorpMin || 0, Math.round(Math.max(0, scorpPassThroughProfit) * (st.scorpRate || 0)));
-  }
-
+// Preserve the unavailable response shape. A missing comparison must not
+// become zero tax or an implicit default to another jurisdiction.
+export function calcStateEntityTaxDelta(stateCode) {
+  const state = unavailableState(stateCode);
   return {
-    state: st,
-    scorpEntityTax,
-    solePropEntityTax,
-    netExtraEntityTax: scorpEntityTax - solePropEntityTax
+    status: "unavailable", reason: state?.note ?? PAUSE, state,
+    scorpEntityTax: null, solePropEntityTax: null, netExtraEntityTax: null
   };
 }
 
 export function runScorpSimulation(input) {
-  // Neither net profit nor pass-through profit tells us gross receipts.
-  const missing = unavailableState(input.stateCode) || unavailableState(input.state);
-  if (missing) {
-    return {
-      status: "unavailable", reason: missing.note,
-      inputs: { stateCode: missing.code, stateName: missing.name },
-      // Preserve the published entity-tax lookup path without implying zero liability.
-      comparison: { soleProp: { stateEntityTax: null }, sCorp: { stateEntityTax: null } },
-      netAnnualSavings: null, verdict: null
-    };
-  }
-  const netProfit = Math.max(20000, Math.min(2500000, Number(input.netProfit || 140000)));
-  const filingStatus = ["single", "mfj", "hoh", "mfs"].includes(input.filingStatus) ? input.filingStatus : "single";
-  const stateCode = STATE_RULES[input.stateCode] ? input.stateCode : "TX";
-  const msaId = input.msaId || "NAT";
-  const isSstb = Boolean(input.isSstb);
-  const otherHouseholdIncome = Math.max(0, Number(input.otherHouseholdIncome || 0));
-  const complianceCost = Math.max(0, Math.min(10000, Number(input.complianceCost ?? 1800)));
-  const maxSolo401k = Boolean(input.maxSolo401k);
-
-  const blsStudy = computeManyHatsSalary({
-    hats: input.hats,
-    msaId,
-    percentile: input.percentile || "p50"
-  });
-
-  // Cap reasonable salary at net profit available after employer payroll taxes if business earns less than median W-2
-  const maxFeasibleSalary = Math.max(15000, Math.floor((netProfit - complianceCost) / 1.0765));
-  let salary = input.customSalary ? Number(input.customSalary) : blsStudy.recommendedSalary;
-  const salaryCappedByProfit = salary > maxFeasibleSalary;
-  salary = Math.max(15000, Math.min(salary, maxFeasibleSalary));
-
-  // === 1. SOLE PROPRIETOR / SINGLE-MEMBER LLC ===
-  const seBase = netProfit * TAX_2026.seBaseFactor;
-  const spOasdi = Math.min(seBase, TAX_2026.ssWageBase) * TAX_2026.oasdiRate;
-  const spMed = seBase * TAX_2026.medicareRate;
-  const addlThresh = TAX_2026.addlMedThreshold[filingStatus];
-  const spAddlMed = Math.max(0, seBase + otherHouseholdIncome - addlThresh) * TAX_2026.addlMedicareRate -
-    Math.max(0, otherHouseholdIncome - addlThresh) * TAX_2026.addlMedicareRate;
-  const spTotalSeTax = spOasdi + spMed + spAddlMed;
-  const spHalfSeDed = (spOasdi + spMed) / 2;
-
-  // Solo 401(k) capacity (Sole Prop)
-  const sp401kEmp = maxSolo401k ? Math.min(TAX_2026.solo401kEmployeeMax, Math.max(0, netProfit - spHalfSeDed)) : 0;
-  const sp401kErMax = Math.max(0, (netProfit - spHalfSeDed) * 0.20);
-  const sp401kEr = maxSolo401k ? Math.min(sp401kErMax, Math.max(0, TAX_2026.solo401kTotalMax - sp401kEmp)) : 0;
-  const sp401kTotal = sp401kEmp + sp401kEr;
-  const sp401kCapacity = Math.min(TAX_2026.solo401kTotalMax, Math.min(TAX_2026.solo401kEmployeeMax, netProfit) + sp401kErMax);
-
-  const stdDed = TAX_2026.stdDeduction[filingStatus];
-  const spAgi = Math.max(0, netProfit + otherHouseholdIncome - spHalfSeDed - sp401kTotal);
-  const spTaxableBeforeQbi = Math.max(0, spAgi - stdDed);
-  const spQbiBase = Math.max(0, netProfit - spHalfSeDed - sp401kTotal);
-  const spQbiDed = calcQbiDeduction({
-    qbi: spQbiBase,
-    taxableBeforeQbi: spTaxableBeforeQbi,
-    w2Wages: 0,
-    filingStatus,
-    isSstb
-  });
-  const spFedIncomeTax = calcFederalIncomeTax(spTaxableBeforeQbi - spQbiDed, filingStatus);
-
-  // === 2. S-CORPORATION ===
-  const erOasdi = Math.min(salary, TAX_2026.ssWageBase) * (TAX_2026.oasdiRate / 2);
-  const erMed = salary * (TAX_2026.medicareRate / 2);
-  const erFica = erOasdi + erMed;
-  const eeOasdi = erOasdi;
-  const eeMed = erMed;
-  const scAddlMed = Math.max(0, salary + otherHouseholdIncome - addlThresh) * TAX_2026.addlMedicareRate -
-    Math.max(0, otherHouseholdIncome - addlThresh) * TAX_2026.addlMedicareRate;
-  const futaSuta = TAX_2026.futaMax + TAX_2026.defaultSuta;
-  const scTotalPayrollTax = erFica + eeOasdi + eeMed + scAddlMed + futaSuta;
-
-  // Solo 401(k) capacity (S-Corp — strictly tied to W-2 wages!)
-  const sc401kEmp = maxSolo401k ? Math.min(TAX_2026.solo401kEmployeeMax, salary) : 0;
-  const sc401kErMax = salary * 0.25;
-  const sc401kEr = maxSolo401k ? Math.min(sc401kErMax, Math.max(0, TAX_2026.solo401kTotalMax - sc401kEmp)) : 0;
-  const sc401kTotal = sc401kEmp + sc401kEr;
-  const sc401kCapacity = Math.min(TAX_2026.solo401kTotalMax, Math.min(TAX_2026.solo401kEmployeeMax, salary) + sc401kErMax);
-
-  const scPassThrough = Math.max(0, netProfit - salary - erFica - futaSuta - complianceCost - sc401kEr);
-  const stateDelta = calcStateEntityTaxDelta(stateCode, scPassThrough, netProfit, salary);
-
-  // S-Corp entity tax reduces federal pass-through income
-  const scPassThroughAfterStateEntity = Math.max(0, scPassThrough - stateDelta.scorpEntityTax);
-  const scAgi = Math.max(0, salary - sc401kEmp + scPassThroughAfterStateEntity + otherHouseholdIncome);
-  const scTaxableBeforeQbi = Math.max(0, scAgi - stdDed);
-  const scQbiDed = calcQbiDeduction({
-    qbi: scPassThroughAfterStateEntity,
-    taxableBeforeQbi: scTaxableBeforeQbi,
-    w2Wages: salary,
-    filingStatus,
-    isSstb
-  });
-  const scFedIncomeTax = calcFederalIncomeTax(scTaxableBeforeQbi - scQbiDed, filingStatus);
-
-  // State personal income tax impact (marginal delta on adjusted taxable income)
-  const spStatePersonalTax = Math.round(Math.max(0, spAgi - stdDed) * stateDelta.state.rate);
-  const scStatePersonalTax = Math.round(Math.max(0, scAgi - stdDed) * stateDelta.state.rate);
-
-  const spTotalBurden = Math.round(spTotalSeTax + spFedIncomeTax + spStatePersonalTax + stateDelta.solePropEntityTax);
-  const scTotalBurden = Math.round(scTotalPayrollTax + scFedIncomeTax + scStatePersonalTax + stateDelta.scorpEntityTax + complianceCost);
-  const netAnnualSavings = spTotalBurden - scTotalBurden;
-
-  const grossSeFicaSavings = Math.round(spTotalSeTax - scTotalPayrollTax);
-  const qbiDiff = Math.round(scQbiDed - spQbiDed); // negative = QBI wage drag; positive = W-2 wage unlock!
-  const fedIncomeTaxDelta = Math.round(scFedIncomeTax - spFedIncomeTax);
-  const solo401kShrinkage = Math.round(sp401kCapacity - sc401kCapacity);
-
-  // Honest Verdict + Specific Warnings
-  const traps = [];
-  if (stateDelta.state.trap) {
-    traps.push({
-      severity: stateDelta.netExtraEntityTax > 1500 ? "critical" : "warning",
-      title: stateDelta.state.trapHeadline || `${stateDelta.state.name} Entity Tax`,
-      detail: `${stateDelta.state.note} Estimated extra entity-level tax: $${stateDelta.netExtraEntityTax.toLocaleString()}/yr.`
-    });
-  }
-  if (qbiDiff < -1500) {
-    traps.push({
-      severity: "warning",
-      title: `IRC § 199A QBI Wage-Drag Reduces Deduction by $${Math.abs(qbiDiff).toLocaleString()}`,
-      detail: `Under 2026 OBBBA rules, your S-Corp W-2 salary ($${salary.toLocaleString()}) does not qualify for the 20% QBI deduction—reducing your federal QBI deduction from $${Math.round(spQbiDed).toLocaleString()} to $${Math.round(scQbiDed).toLocaleString()}.`
-    });
-  } else if (qbiDiff > 1500) {
-    traps.push({
-      severity: "positive",
-      title: `W-2 Wage Unlock Adds +$${qbiDiff.toLocaleString()} in 2026 § 199A QBI Deduction`,
-      detail: `Because your income exceeds the 2026 non-SSTB QBI threshold ($${TAX_2026.qbiThreshold[filingStatus].toLocaleString()}), paying W-2 officer wages unlocks QBI that a Sole Prop with $0 W-2 wages loses.`
-    });
-  }
-  if (solo401kShrinkage > 3000) {
-    traps.push({
-      severity: "info",
-      title: `Solo 401(k) Max Room Shrinks by $${solo401kShrinkage.toLocaleString()}/yr`,
-      detail: `S-Corp employer 401(k) contributions are capped at 25% of W-2 salary ($${Math.round(sc401kCapacity).toLocaleString()} max vs. $${Math.round(sp401kCapacity).toLocaleString()} as Sole Prop).`
-    });
-  }
-  if (salaryCappedByProfit) {
-    traps.push({
-      severity: "critical",
-      title: "BLS Market Salary Exceeds Available Business Profit",
-      detail: `Your local BLS May 2025 weighted salary ($${blsStudy.recommendedSalary.toLocaleString()}) exceeds net profit after overhead—leaving virtually no profit for S-Corp distributions.`
-    });
-  }
-
-  let verdict = "STAY_LLC";
-  let verdictTitle = "Do NOT Elect S-Corp Yet — It Loses or Barely Breaks Even";
-  if (netAnnualSavings >= 2500 && !salaryCappedByProfit) {
-    verdict = "ELECT_SCORP";
-    verdictTitle = `Strong S-Corp Candidate — Est. +$${netAnnualSavings.toLocaleString()}/yr Net Savings`;
-  } else if (netAnnualSavings >= 500 && !salaryCappedByProfit) {
-    verdict = "BORDERLINE";
-    verdictTitle = `Borderline (+$${netAnnualSavings.toLocaleString()}/yr) — Administrative Hassle May Outweigh Gain`;
-  } else if (netAnnualSavings < 0) {
-    verdict = "STAY_LLC";
-    verdictTitle = `Warning: S-Corp Election LOSES Est. -$${Math.abs(netAnnualSavings).toLocaleString()}/yr`;
-  }
-
+  const a = unavailableState(input?.stateCode);
+  const b = unavailableState(input?.state);
+  const state = a && b && a !== b ? null : a ?? b;
   return {
-    taxYear: 2026,
-    lawBasis: "IRS Rev. Proc. 2025-32 & OBBBA (P.L. 119-21)",
-    verdict,
-    verdictTitle,
-    netAnnualSavings,
-    inputs: { netProfit, filingStatus, stateCode, stateName: stateDelta.state.name, msaId, isSstb, complianceCost, maxSolo401k },
-    salaryUsed: salary,
-    salaryCappedByProfit,
-    blsStudy,
-    traps,
-    comparison: {
-      soleProp: {
-        seOrPayrollTax: Math.round(spTotalSeTax),
-        qbiDeduction: Math.round(spQbiDed),
-        fedIncomeTax: Math.round(spFedIncomeTax),
-        statePersonalTax: spStatePersonalTax,
-        stateEntityTax: stateDelta.solePropEntityTax,
-        complianceCost: 0,
-        solo401kUsed: Math.round(sp401kTotal),
-        solo401kCapacity: Math.round(sp401kCapacity),
-        totalTaxAndCost: spTotalBurden
-      },
-      sCorp: {
-        w2Salary: salary,
-        passThroughDistribution: Math.round(scPassThroughAfterStateEntity),
-        seOrPayrollTax: Math.round(scTotalPayrollTax),
-        qbiDeduction: Math.round(scQbiDed),
-        fedIncomeTax: Math.round(scFedIncomeTax),
-        statePersonalTax: scStatePersonalTax,
-        stateEntityTax: stateDelta.scorpEntityTax,
-        complianceCost,
-        solo401kUsed: Math.round(sc401kTotal),
-        solo401kCapacity: Math.round(sc401kCapacity),
-        totalTaxAndCost: scTotalBurden
-      },
-      deltas: {
-        grossSeFicaSavings,
-        qbiDeductionDelta: qbiDiff,
-        fedIncomeTaxDelta,
-        extraStateEntityTax: stateDelta.netExtraEntityTax,
-        complianceCost,
-        solo401kShrinkage,
-        netAnnualSavings
-      }
-    }
+    status: "unavailable", reason: state?.note ?? PAUSE,
+    inputs: { stateCode: state?.code ?? null, stateName: state?.name ?? null },
+    comparison: { soleProp: { stateEntityTax: null }, sCorp: { stateEntityTax: null } },
+    netAnnualSavings: null, verdict: null
   };
 }
